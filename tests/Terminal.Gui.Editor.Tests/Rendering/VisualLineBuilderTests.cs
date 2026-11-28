@@ -45,6 +45,17 @@ public class VisualLineBuilderTests
         Assert.Equal (2, line.GetRelativeOffset (3));
     }
 
+    [Theory]
+    [InlineData ("a😀")]
+    [InlineData ("a👩‍💻")]
+    public void GetRelativeOffset_WideGrapheme_Midpoint_CanPreferEitherEdge (string text)
+    {
+        CellVisualLine line = Build (text);
+
+        Assert.Equal (1, line.GetRelativeOffset (2));
+        Assert.Equal (text.Length, line.GetRelativeOffset (2, true));
+    }
+
     [Fact]
     public void Build_Applies_Transformers_In_Order ()
     {
