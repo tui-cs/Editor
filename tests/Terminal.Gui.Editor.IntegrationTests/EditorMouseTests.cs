@@ -95,7 +95,7 @@ public class EditorMouseTests
         string expectedSelection)
     {
         const string text = "a👩‍💻b\nc😀d";
-        await using AppFixture<EditorTestHost> fx = new (() => new EditorTestHost (text), width: 10, height: 3);
+        await using AppFixture<EditorTestHost> fx = new (() => new EditorTestHost (text), 10, 3);
         Point press = new (pressColumn, pressRow);
 
         InjectPress (fx, press);
@@ -115,8 +115,8 @@ public class EditorMouseTests
     {
         await using AppFixture<EditorTestHost> fx = new (
             () => new EditorTestHost ("a👩‍💻b\nc😀d"),
-            width: 8,
-            height: 3);
+            8,
+            3);
 
         InjectPress (fx, new Point (2, 0));
         InjectDrag (fx, new Point (2, 1), 20);
