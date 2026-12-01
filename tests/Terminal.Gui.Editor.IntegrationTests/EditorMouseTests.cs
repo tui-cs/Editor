@@ -32,6 +32,117 @@ public class EditorMouseTests
         Assert.False (fx.Top.Editor.HasSelection);
     }
 
+    [Theory]
+    [InlineData ("😀👩‍💻", 3, 2)]
+    [InlineData ("a👩‍💻", 2, 1)]
+    public async Task LeftClick_OnSecondCellOfWideGrapheme_PlacesCaretBeforeGrapheme (
+        string text,
+        int column,
+        int expectedOffset)
+    {
+        await using AppFixture<EditorTestHost> fx = new (() => new EditorTestHost (text));
+
+        InjectClick (fx, new Point (column, 0));
+
+        Assert.Equal (expectedOffset, fx.Top.Editor.CaretOffset);
+        Assert.False (fx.Top.Editor.HasSelection);
+    }
+
+    [Theory]
+    [InlineData ("😀")]
+    [InlineData ("👩‍💻")]
+    public async Task StationaryHold_OnSecondCellOfWideGrapheme_DoesNotMoveOrSelect (string grapheme)
+    {
+        await using AppFixture<EditorTestHost> fx = new (() => new EditorTestHost ($"a{grapheme}"));
+        Point position = new (2, 0);
+
+        InjectPress (fx, position);
+        InjectDrag (fx, position, 20);
+
+        Assert.Equal (1, fx.Top.Editor.CaretOffset);
+        Assert.False (fx.Top.Editor.HasSelection);
+    }
+
+    [Theory]
+    [InlineData ("😀")]
+    [InlineData ("👩‍💻")]
+    public async Task DragAcrossWideGrapheme_SelectsAndClearsAtCellMidpoint (string grapheme)
+    {
+        await using AppFixture<EditorTestHost> fx = new (() => new EditorTestHost ($"a{grapheme}"));
+
+        InjectPress (fx, new Point (2, 0));
+        InjectDrag (fx, new Point (1, 0), 20);
+        Assert.Equal (grapheme, fx.Top.Editor.SelectedText);
+        InjectDrag (fx, new Point (2, 0), 40);
+        Assert.False (fx.Top.Editor.HasSelection);
+
+        InjectRelease (fx, new Point (2, 0), 60);
+        InjectPress (fx, new Point (1, 0), 80);
+        InjectDrag (fx, new Point (2, 0), 100);
+        Assert.Equal (grapheme, fx.Top.Editor.SelectedText);
+    }
+
+    [Theory]
+    [InlineData ("👩‍💻")]
+    [InlineData ("😀")]
+    public async Task LeftDrag_AcrossWideGrapheme_ResolvesEndpointBeforeCaretScroll (string grapheme)
+    {
+        await using AppFixture<EditorTestHost> fx = new (() => new EditorTestHost ($"a{grapheme}b"), 3, 3);
+
+        InjectPress (fx, new Point (2, 0));
+        Assert.Equal (1, fx.Top.Editor.CaretOffset);
+        Assert.Equal (0, fx.Top.Editor.Viewport.X);
+
+        InjectDrag (fx, new Point (1, 0), 20);
+
+        Assert.Equal (grapheme, fx.Top.Editor.SelectedText);
+        Assert.Equal (1, fx.Top.Editor.CaretOffset);
+    }
+
+    [Theory]
+    [InlineData (2, 0, 2, 1, "b\nc😀")]
+    [InlineData (2, 1, 2, 0, "b\nc😀")]
+    [InlineData (2, 0, 3, 1, "b\nc😀")]
+    [InlineData (2, 1, 1, 0, "👩‍💻b\nc😀")]
+    public async Task MultilineDrag_FromWideGrapheme_UsesRowMovementAndDestinationWidths (
+        int pressColumn,
+        int pressRow,
+        int destinationColumn,
+        int destinationRow,
+        string expectedSelection)
+    {
+        const string text = "a👩‍💻b\nc😀d";
+        await using AppFixture<EditorTestHost> fx = new (() => new EditorTestHost (text), 10, 3);
+        Point press = new (pressColumn, pressRow);
+
+        InjectPress (fx, press);
+        InjectDrag (fx, press, 20);
+        Assert.False (fx.Top.Editor.HasSelection);
+
+        InjectDrag (fx, new Point (destinationColumn, destinationRow), 40);
+        Assert.True (fx.Top.Editor.HasSelection);
+        Assert.Equal (expectedSelection, fx.Top.Editor.SelectedText);
+
+        InjectDrag (fx, press, 60);
+        Assert.False (fx.Top.Editor.HasSelection);
+    }
+
+    [Fact]
+    public async Task MultilineDrag_AcrossWideGraphemes_RendersWholeGraphemesSelected ()
+    {
+        await using AppFixture<EditorTestHost> fx = new (
+            () => new EditorTestHost ("a👩‍💻b\nc😀d"),
+            8,
+            3);
+
+        InjectPress (fx, new Point (2, 0));
+        InjectDrag (fx, new Point (2, 1), 20);
+
+        Assert.Equal ("b\nc😀", fx.Top.Editor.SelectedText);
+        fx.Render ();
+        AnsiSnapshot.Verify (fx.Driver, nameof (MultilineDrag_AcrossWideGraphemes_RendersWholeGraphemesSelected));
+    }
+
     [Fact]
     public async Task LeftClick_Past_LineEnd_Snaps_To_LineEnd ()
     {
@@ -585,6 +696,42 @@ public class EditorMouseTests
     {
         fx.Injector.InjectMouse (
             new Mouse { ScreenPosition = pos, Flags = MouseFlags.LeftButtonPressed, Timestamp = BaseTime },
+            Direct);
+    }
+
+    private static void InjectPress (AppFixture<EditorTestHost> fx, Point pos, int milliseconds = 0)
+    {
+        fx.Injector.InjectMouse (
+            new Mouse
+            {
+                ScreenPosition = pos,
+                Flags = MouseFlags.LeftButtonPressed,
+                Timestamp = BaseTime.AddMilliseconds (milliseconds)
+            },
+            Direct);
+    }
+
+    private static void InjectDrag (AppFixture<EditorTestHost> fx, Point pos, int milliseconds)
+    {
+        fx.Injector.InjectMouse (
+            new Mouse
+            {
+                ScreenPosition = pos,
+                Flags = MouseFlags.LeftButtonPressed | MouseFlags.PositionReport,
+                Timestamp = BaseTime.AddMilliseconds (milliseconds)
+            },
+            Direct);
+    }
+
+    private static void InjectRelease (AppFixture<EditorTestHost> fx, Point pos, int milliseconds)
+    {
+        fx.Injector.InjectMouse (
+            new Mouse
+            {
+                ScreenPosition = pos,
+                Flags = MouseFlags.LeftButtonReleased,
+                Timestamp = BaseTime.AddMilliseconds (milliseconds)
+            },
             Direct);
     }
 
