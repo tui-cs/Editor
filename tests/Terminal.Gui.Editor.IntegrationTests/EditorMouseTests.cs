@@ -82,6 +82,21 @@ public class EditorMouseTests
         Assert.Equal (grapheme, fx.Top.Editor.SelectedText);
     }
 
+    [Fact]
+    public async Task LeftDrag_AcrossWideGrapheme_ResolvesEndpointBeforeCaretScroll ()
+    {
+        await using AppFixture<EditorTestHost> fx = new (() => new EditorTestHost ("a😀b"), 3, 3);
+
+        InjectPress (fx, new Point (2, 0));
+        Assert.Equal (1, fx.Top.Editor.CaretOffset);
+        Assert.Equal (0, fx.Top.Editor.Viewport.X);
+
+        InjectDrag (fx, new Point (1, 0), 20);
+
+        Assert.Equal ("😀", fx.Top.Editor.SelectedText);
+        Assert.Equal (1, fx.Top.Editor.CaretOffset);
+    }
+
     [Theory]
     [InlineData (2, 0, 2, 1, "b\nc😀")]
     [InlineData (2, 1, 2, 0, "b\nc😀")]

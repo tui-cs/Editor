@@ -13,6 +13,7 @@ public partial class Editor
 
     private DragMode _dragMode;
     private Point _mousePressPosition;
+    private int _mousePressDragOffset;
     private bool _mouseDragStarted;
     private bool _mousePressActive;
     private bool _mousePressExtendsSelection;
@@ -96,16 +97,19 @@ public partial class Editor
                         return true;
                     }
 
+                    // Resolve the endpoint before moving the caret, which can scroll the viewport.
+                    var endpoint = MousePositionToOffset (pos, true);
+
                     if (!_mouseDragStarted && !_mousePressExtendsSelection)
                     {
                         ClearSelection ();
-                        CaretOffset = MousePositionToOffset (_mousePressPosition, true);
+                        CaretOffset = _mousePressDragOffset;
                     }
 
                     _mouseDragStarted = true;
 
                     // Route through the selection helper so SelectionChanged fires only on real changes.
-                    ExtendCaretTo (MousePositionToOffset (pos, true));
+                    ExtendCaretTo (endpoint);
 
                     return true;
             }
@@ -150,6 +154,7 @@ public partial class Editor
                 _dragMode = DragMode.Select;
                 ClearAdditionalCarets ();
                 ClearSelection ();
+                _mousePressDragOffset = MousePositionToOffset (pos, true);
                 CaretOffset = MousePositionToOffset (pos);
             }
 
