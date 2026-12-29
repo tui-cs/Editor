@@ -28,8 +28,8 @@ internal static class EditorKeyBindingDefaults
 
             // Vertical multi-caret — VS Code parity (Ctrl+Alt+Up/Down). A PlatformKeyBinding, so a
             // user whose terminal/WM grabs the chord overrides it via View.ViewKeyBindings config;
-            // no editor-specific fallback chord. macOS uses the same chord pending real-terminal
-            // validation (specs/decisions.md DEC-006).
+            // no editor-specific fallback chord. macOS uses the same chord (Ctrl+Option+Up/Down),
+            // confirmed in iTerm2 and Rio (specs/decisions.md DEC-006).
             [Command.InsertCaretAbove] = Bind.All (Key.CursorUp.WithCtrl.WithAlt),
             [Command.InsertCaretBelow] = Bind.All (Key.CursorDown.WithCtrl.WithAlt),
             [Command.WordLeft] = Bind.All (Key.CursorLeft.WithCtrl),
