@@ -55,6 +55,8 @@ This page lists all default keyboard shortcuts. All shortcuts are `Command`-boun
 | `Tab` / `Shift+Tab` | Indent / un-indent at every caret (one undo step) |
 | `Esc` | Collapse back to the primary caret |
 
+On macOS, press `Ctrl+Option+↑/↓`.
+
 `Ctrl+Alt+↑/↓` is configurable per platform via `Terminal.Gui.Editor.Editor.DefaultKeyBindings`
 (see *Remapping shortcuts* below) — there is no separate built-in fallback chord for terminals/WMs
 that grab `Ctrl+Alt+arrow`. The column-drag uses `Alt`+drag (not VS Code's `Shift+Alt`): inside
