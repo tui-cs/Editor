@@ -552,6 +552,7 @@ public partial class Editor
 
     private bool? SetCaretAndReturnTrue (int offset)
     {
+        ClearSelection ();
         CaretOffset = offset;
 
         return true;

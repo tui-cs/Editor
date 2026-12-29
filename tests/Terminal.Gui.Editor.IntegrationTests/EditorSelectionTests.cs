@@ -1,5 +1,7 @@
 // Claude - claude-opus-4-7
+// Copilot - GPT-6
 
+using Terminal.Gui.Drivers;
 using Terminal.Gui.Editor.Document;
 using Terminal.Gui.Editor.IntegrationTests.Testing;
 using Terminal.Gui.Input;
@@ -16,6 +18,46 @@ namespace Terminal.Gui.Editor.IntegrationTests;
 public class EditorSelectionTests
 {
     private static readonly InputInjectionOptions Direct = new () { Mode = InputInjectionMode.Direct };
+
+    [Theory]
+    [InlineData (KeyCode.Home, 0)]
+    [InlineData (KeyCode.End, 7)]
+    public async Task CtrlHomeOrEnd_AfterShiftSelection_ClearsSelection (KeyCode key, int expectedOffset)
+    {
+        await using AppFixture<EditorTestHost> fx = new (() => new EditorTestHost ("abc\ndef"));
+        Editor editor = fx.Top.Editor;
+        editor.SetFocus ();
+        editor.CaretOffset = 2;
+
+        fx.Injector.InjectKey (Key.CursorRight.WithShift, Direct);
+        Assert.Equal ("c", editor.SelectedText);
+
+        fx.Injector.InjectKey (new Key (key).WithCtrl, Direct);
+        Assert.Equal (expectedOffset, editor.CaretOffset);
+        Assert.False (editor.HasSelection);
+    }
+
+    [Theory]
+    [InlineData (KeyCode.CursorLeft)]
+    [InlineData (KeyCode.CursorRight)]
+    [InlineData (KeyCode.CursorLeft | KeyCode.CtrlMask)]
+    [InlineData (KeyCode.CursorRight | KeyCode.CtrlMask)]
+    public async Task HorizontalMovement_AfterShiftReturnsToAnchor_DoesNotRestartSelection (KeyCode key)
+    {
+        await using AppFixture<EditorTestHost> fx = new (() => new EditorTestHost ("hello world"));
+        Editor editor = fx.Top.Editor;
+        editor.SetFocus ();
+        editor.CaretOffset = 2;
+
+        fx.Injector.InjectKey (Key.CursorRight.WithShift, Direct);
+        Assert.True (editor.HasSelection);
+        fx.Injector.InjectKey (Key.CursorLeft.WithShift, Direct);
+        Assert.False (editor.HasSelection);
+
+        fx.Injector.InjectKey (new Key (key), Direct);
+        Assert.NotEqual (2, editor.CaretOffset);
+        Assert.False (editor.HasSelection);
+    }
 
     [Fact]
     public async Task ShiftRight_Begins_And_Extends_Selection ()
