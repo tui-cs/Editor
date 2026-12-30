@@ -166,6 +166,15 @@ public partial class Editor
         SelectionChanged?.Invoke (this, EventArgs.Empty);
     }
 
+    private int? ClearSelectionForMovement (bool forward)
+    {
+        // Shift can leave an anchor at the caret even when the selection is empty.
+        int? target = HasSelection ? forward ? SelectionEnd : SelectionStart : null;
+        ClearSelection ();
+
+        return target;
+    }
+
     /// <summary>
     ///     Movement helper that respects an existing selection: plain (non-extending) cursor keys clear the selection
     ///     and snap to the appropriate end; otherwise the caret moves one grapheme cluster in the direction
@@ -173,10 +182,8 @@ public partial class Editor
     /// </summary>
     private void MoveCaretByCollapsingSelection (int delta)
     {
-        if (HasSelection)
+        if (ClearSelectionForMovement (delta > 0) is { } target)
         {
-            var target = delta < 0 ? SelectionStart : SelectionEnd;
-            ClearSelection ();
             CaretOffset = SnapOffsetPastDelimiter (target, delta);
 
             return;
@@ -435,10 +442,8 @@ public partial class Editor
             return;
         }
 
-        if (HasSelection)
+        if (ClearSelectionForMovement (forward) is { } collapseTarget)
         {
-            var collapseTarget = forward ? SelectionEnd : SelectionStart;
-            ClearSelection ();
             CaretOffset = collapseTarget;
         }
 

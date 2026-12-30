@@ -28,9 +28,11 @@ Click and drag to select a range of text. Release the mouse button to finish the
 
 ## Collapsing a selection
 
-Any plain (non-`Shift`) navigation key collapses the selection and moves the caret:
-- Moving **left** places the caret at the start of the selection.
-- Moving **right** places the caret at the end of the selection.
+Releasing `Shift` leaves the text selected. The next navigation key you press without `Shift` clears the selection and moves the caret.
+
+- `←` and `→` move to the start and end of the selection, respectively.
+- `Home` and `End` move to the start and end of the current line.
+- `Ctrl+Home` and `Ctrl+End` move to the start and end of the document.
 
 Clicking anywhere in the text area also collapses the selection.
 
