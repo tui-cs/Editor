@@ -93,3 +93,5 @@ try {
     Remove-Item -LiteralPath $temp.FullName -Recurse -Force
 }
 Write-Host 'Cleanup hook regression tests passed.'
+# GitHub Actions forwards LASTEXITCODE, including the last simulated failure.
+exit 0
