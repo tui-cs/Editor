@@ -169,7 +169,7 @@ public partial class Editor
     private int? ClearSelectionForMovement (bool forward)
     {
         // Shift can leave an anchor at the caret even when the selection is empty.
-        int? target = HasSelection ? (forward ? SelectionEnd : SelectionStart) : null;
+        int? target = HasSelection ? forward ? SelectionEnd : SelectionStart : null;
         ClearSelection ();
 
         return target;
