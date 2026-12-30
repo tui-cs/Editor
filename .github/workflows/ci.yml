@@ -26,6 +26,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Test C# cleanup hook
+        if: matrix.os == 'ubuntu-latest'
+        shell: pwsh
+        run: ./tests/cleanup-cs.Tests.ps1
+
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
