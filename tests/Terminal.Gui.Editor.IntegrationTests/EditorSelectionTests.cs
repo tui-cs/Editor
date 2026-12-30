@@ -20,6 +20,47 @@ public class EditorSelectionTests
     private static readonly InputInjectionOptions Direct = new () { Mode = InputInjectionMode.Direct };
 
     [Theory]
+    [InlineData (KeyCode.Home, 4)]
+    [InlineData (KeyCode.End, 7)]
+    public async Task PlainHomeOrEnd_AfterShiftSelection_ClearsSelection (KeyCode key, int expectedOffset)
+    {
+        await using AppFixture<EditorTestHost> fx = new (() => new EditorTestHost ("abc\ndef\nghi"));
+        Editor editor = fx.Top.Editor;
+        editor.Multiline = true;
+        editor.SetFocus ();
+        editor.CaretOffset = 5;
+
+        fx.Injector.InjectKey (Key.CursorRight.WithShift, Direct);
+        Assert.Equal ("e", editor.SelectedText);
+
+        fx.Injector.InjectKey (new Key (key), Direct);
+        Assert.Equal (expectedOffset, editor.CaretOffset);
+        Assert.Equal (string.Empty, editor.SelectedText);
+        Assert.False (editor.HasSelection);
+    }
+
+    [Theory]
+    [InlineData (KeyCode.Home, 4, "d")]
+    [InlineData (KeyCode.End, 7, "ef")]
+    public async Task ShiftHomeOrEnd_ExtendsSelectionFromOriginalAnchor (KeyCode key, int expectedOffset,
+        string expectedText)
+    {
+        await using AppFixture<EditorTestHost> fx = new (() => new EditorTestHost ("abc\ndef\nghi"));
+        Editor editor = fx.Top.Editor;
+        editor.Multiline = true;
+        editor.SetFocus ();
+        editor.CaretOffset = 5;
+
+        fx.Injector.InjectKey (Key.CursorRight.WithShift, Direct);
+        Assert.Equal ("e", editor.SelectedText);
+
+        fx.Injector.InjectKey (new Key (key).WithShift, Direct);
+        Assert.Equal (expectedOffset, editor.CaretOffset);
+        Assert.Equal (expectedText, editor.SelectedText);
+        Assert.True (editor.HasSelection);
+    }
+
+    [Theory]
     [InlineData (KeyCode.Home, 0)]
     [InlineData (KeyCode.End, 7)]
     public async Task CtrlHomeOrEnd_AfterShiftSelection_ClearsSelection (KeyCode key, int expectedOffset)
