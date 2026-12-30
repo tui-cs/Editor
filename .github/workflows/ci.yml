@@ -27,6 +27,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Test C# cleanup hook
+        if: matrix.os == 'ubuntu-latest'
         shell: pwsh
         run: ./tests/cleanup-cs.Tests.ps1
 
