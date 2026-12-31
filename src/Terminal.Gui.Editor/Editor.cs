@@ -95,6 +95,10 @@ public partial class Editor : View
     /// </summary>
     private int _virtualCaretColumn;
 
+    // The end of a wrapped row and the start of the next one share an offset. When this equals
+    // CaretOffset, the caret is shown at the end of the earlier row.
+    private int? _wrappedRowEndCaretOffset;
+
     // Word-wrap map: when WordWrap == true, maps visual row indices to (lineNumber, segmentIndex)
     // pairs. Lazily built and cached. Cleared on any document change or property change that
     // affects wrapping. _wrapMapColumn tracks the wrap column used to build the map so we
@@ -627,12 +631,15 @@ public partial class Editor : View
     /// <summary>Raised whenever <see cref="CaretOffset" /> changes.</summary>
     public event EventHandler? CaretChanged;
 
-    private void SetCaretOffset (int value, bool resetVirtualColumn)
+    private void SetCaretOffset (int value, bool resetVirtualColumn, bool atWrappedRowEnd = false)
     {
         var clamped = Math.Clamp (value, 0, _document?.TextLength ?? 0);
         var current = CaretOffset;
+        int? rowEndOffset = atWrappedRowEnd ? clamped : null;
+        var rowEndChanged = _wrappedRowEndCaretOffset != rowEndOffset;
+        _wrappedRowEndCaretOffset = rowEndOffset;
 
-        if (clamped == current && !resetVirtualColumn)
+        if (clamped == current && !resetVirtualColumn && !rowEndChanged)
         {
             return;
         }
@@ -1146,7 +1153,42 @@ public partial class Editor : View
 
     private int GetCaretColumn ()
     {
-        return GetVisualColumnForOffset (CaretOffset);
+        return TryGetWrappedRowEndColumn (out var column) ? column : GetVisualColumnForOffset (CaretOffset);
+    }
+
+    /// <summary>
+    ///     Gets the caret's column when it is shown at the end of a wrapped row instead of at the start
+    ///     of the next one. On a full row the caret stays on the last cell so that it remains visible.
+    /// </summary>
+    private bool TryGetWrappedRowEndColumn (out int column)
+    {
+        column = 0;
+
+        if (!WordWrap || _document is null || _wrappedRowEndCaretOffset != CaretOffset)
+        {
+            return false;
+        }
+
+        DocumentLine line = _document.GetLineByOffset (CaretOffset);
+        var offsetInLine = CaretOffset - line.Offset;
+        var text = _document.GetText (line);
+        IReadOnlyList<WrapSegment> segments =
+            WordWrapStrategy.ComputeSegments (text, GetWrapColumn (), IndentationSize);
+
+        for (var i = 1; i < segments.Count; i++)
+        {
+            if (segments[i].StartOffset != offsetInLine)
+            {
+                continue;
+            }
+
+            var rowText = text.Substring (segments[i - 1].StartOffset, segments[i - 1].Length);
+            column = Math.Min (ComputeVisualColumnDirect (rowText, rowText.Length), GetWrapColumn () - 1);
+
+            return true;
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -1397,7 +1439,9 @@ public partial class Editor : View
             localOffset = ComputeRelativeOffsetDirect (segText, _virtualCaretColumn);
         }
 
-        SetCaretOffset (line.Offset + seg.StartOffset + localOffset, false);
+        // Past the end of a non-final row, keep the caret on that row so the next move doesn't skip one.
+        var atWrappedRowEnd = localOffset == seg.Length && entry.SegmentIndex < segments.Count - 1;
+        SetCaretOffset (line.Offset + seg.StartOffset + localOffset, false, atWrappedRowEnd);
     }
 
     /// <summary>
@@ -1480,7 +1524,9 @@ public partial class Editor : View
     /// <summary>Returns the visual row in the wrap map for the current caret position.</summary>
     private int GetCaretWrapRow ()
     {
-        return GetWrapRowForOffset (CaretOffset);
+        var row = GetWrapRowForOffset (CaretOffset);
+
+        return TryGetWrappedRowEndColumn (out _) ? row - 1 : row;
     }
 
     /// <summary>Returns the visual row in the wrap map for an arbitrary document offset.</summary>

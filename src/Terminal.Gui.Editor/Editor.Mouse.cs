@@ -13,6 +13,9 @@ public partial class Editor
 
     private DragMode _dragMode;
     private Point _mousePressPosition;
+
+    // Null when the press extended an existing selection (Shift), whose anchor must be kept.
+    private int? _mouseDragAnchorOffset;
     private bool _mouseDragStarted;
     private bool _mousePressActive;
 
@@ -95,10 +98,7 @@ public partial class Editor
                         return true;
                     }
 
-                    _mouseDragStarted = true;
-
-                    // Route through the selection helper so SelectionChanged fires only on real changes.
-                    ExtendCaretTo (MousePositionToOffset (pos));
+                    ExtendMouseDrag (pos);
 
                     return true;
             }
@@ -115,6 +115,7 @@ public partial class Editor
             var ctrl = mouse.Flags.HasFlag (MouseFlags.Ctrl);
             var alt = mouse.Flags.HasFlag (MouseFlags.Alt);
             _mousePressPosition = pos;
+            _mouseDragAnchorOffset = null;
             _mouseDragStarted = false;
             _mousePressActive = true;
 
@@ -140,6 +141,9 @@ public partial class Editor
             else
             {
                 _dragMode = DragMode.Select;
+
+                // Resolve the drag anchor now: placing the caret below can scroll the viewport.
+                _mouseDragAnchorOffset = MousePositionToOffset (pos, true);
                 ClearAdditionalCarets ();
                 ClearSelection ();
                 CaretOffset = MousePositionToOffset (pos);
@@ -161,6 +165,7 @@ public partial class Editor
 
         _dragMode = DragMode.Select;
         _mousePressActive = false;
+        _mouseDragAnchorOffset = null;
         _mouseDragStarted = false;
         App?.Mouse.UngrabMouse ();
 
@@ -168,10 +173,58 @@ public partial class Editor
     }
 
     /// <summary>
+    ///     Extends the selection to <paramref name="pos" /> using the same rule as Terminal.Gui's
+    ///     <c>TextField</c>: unlike a click, both ends of a drag resolve the second cell of a wide
+    ///     grapheme to its trailing edge, so moving between its two cells selects it.
+    /// </summary>
+    private void ExtendMouseDrag (Point pos)
+    {
+        var hadSelection = HasSelection;
+        (int start, int end) before = SelectionTuple ();
+        var offset = MousePositionToOffset (pos, true);
+
+        if (!_mouseDragStarted && _mouseDragAnchorOffset is { } anchorOffset)
+        {
+            _selectionAnchor = CreateSelectionAnchor (Math.Min (anchorOffset, _document!.TextLength));
+        }
+
+        _mouseDragStarted = true;
+        EnsureSelectionAnchor ();
+        SetCaretOffset (offset, true, IsPastWrappedRow (pos, offset));
+        RefreshSelectionAnchorMovement ();
+
+        // The first report can move the caret onto the anchor without selecting anything.
+        if (hadSelection || HasSelection)
+        {
+            RaiseSelectionChangedIfMoved (before);
+        }
+
+        SetNeedsDraw ();
+    }
+
+    /// <summary>
+    ///     Whether <paramref name="offset" />, resolved from <paramref name="viewPos" />, is the end of a
+    ///     wrapped row and therefore also the start of the row below the pointer.
+    /// </summary>
+    private bool IsPastWrappedRow (Point viewPos, int offset)
+    {
+        if (!WordWrap)
+        {
+            return false;
+        }
+
+        var row = Math.Clamp (Viewport.Y + viewPos.Y, 0, Math.Max (0, GetWrapMap ().Count - 1));
+
+        return GetWrapRowForOffset (offset) > row;
+    }
+
+    /// <summary>
     ///     Converts a viewport-relative <see cref="Point" /> into a clamped document offset. Mouse events
     ///     past the end of a line snap to that line's end; clicks below the last line snap to the last line.
+    ///     The second cell of a wide grapheme resolves to its leading edge unless
+    ///     <paramref name="preferTrailingAtMidpoint" /> is <see langword="true" />.
     /// </summary>
-    private int MousePositionToOffset (Point viewPos)
+    private int MousePositionToOffset (Point viewPos, bool preferTrailingAtMidpoint = false)
     {
         if (_document is null || _document.LineCount == 0)
         {
@@ -182,12 +235,12 @@ public partial class Editor
 
         if (WordWrap)
         {
-            return MousePositionToOffsetWrapped (viewPos, col);
+            return MousePositionToOffsetWrapped (viewPos, col, preferTrailingAtMidpoint);
         }
 
         if (!Multiline)
         {
-            return MousePositionToOffsetFlat (col);
+            return MousePositionToOffsetFlat (col, preferTrailingAtMidpoint);
         }
 
         // Map viewport row to document line via visible-line list (respects folding).
@@ -195,7 +248,7 @@ public partial class Editor
         var visibleIndex = Math.Clamp (Viewport.Y + viewPos.Y, 0, visibleLines.Count - 1);
         var lineNumber = visibleLines[visibleIndex];
         DocumentLine line = _document.GetLineByNumber (lineNumber);
-        var colInLine = GetOrBuildDefaultVisualLine (line).GetRelativeOffset (col, false);
+        var colInLine = GetOrBuildDefaultVisualLine (line).GetRelativeOffset (col, preferTrailingAtMidpoint);
 
         return line.Offset + colInLine;
     }
@@ -205,7 +258,7 @@ public partial class Editor
     ///     visible lines and their newline glyphs. Ensures clicks on the ⏎ glyph snap to the
     ///     start of the delimiter (end of line text).
     /// </summary>
-    private int MousePositionToOffsetFlat (int flatCol)
+    private int MousePositionToOffsetFlat (int flatCol, bool preferTrailingAtMidpoint)
     {
         List<int> visibleLines = GetVisibleLineNumbers ();
         var accumulatedCol = 0;
@@ -219,7 +272,7 @@ public partial class Editor
             if (flatCol < lineVisualEnd || idx == visibleLines.Count - 1)
             {
                 // The click is within this line's visual span (or this is the last line).
-                var colInLine = lineVisual.GetRelativeOffset (flatCol - accumulatedCol, false);
+                var colInLine = lineVisual.GetRelativeOffset (flatCol - accumulatedCol, preferTrailingAtMidpoint);
 
                 return line.Offset + colInLine;
             }
@@ -242,7 +295,7 @@ public partial class Editor
     ///     resolve the visual row to a specific segment within a document line, then computes the
     ///     offset within that segment.
     /// </summary>
-    private int MousePositionToOffsetWrapped (Point viewPos, int col)
+    private int MousePositionToOffsetWrapped (Point viewPos, int col, bool preferTrailingAtMidpoint)
     {
         List<WrapMapEntry> map = GetWrapMap ();
 
@@ -266,7 +319,7 @@ public partial class Editor
         // the segment boundary instead.
         CellVisualLine visualLine = BuildVisualLineForSegment (line, seg.StartOffset, segText);
         var offsetInLine = Math.Min (
-            visualLine.GetRelativeOffset (col, false),
+            visualLine.GetRelativeOffset (col, preferTrailingAtMidpoint),
             seg.StartOffset + seg.Length);
 
         return line.Offset + offsetInLine;

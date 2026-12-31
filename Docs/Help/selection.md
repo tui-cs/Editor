@@ -26,13 +26,22 @@ Click and drag to select a range of text. Release the mouse button to finish the
 
 Either display cell of a two-cell emoji places the caret at the start of the
 grapheme. A stationary hold leaves the caret there. Dragging starts when the
-pointer changes column or row, and the click position remains the selection anchor.
+pointer changes column or row.
 
-For example, in `0😀3`, press on either emoji cell. Dragging left to column 0
-selects only `0`; moving between the emoji cells selects nothing; dragging right
-to column 3 selects the whole emoji. Returning to the original caret position
-clears the selection. These rules also apply to two-cell ZWJ sequences such as
-`👩‍💻`.
+While dragging, the first cell of an emoji stands for its start and the second
+cell for its end, as in Terminal.Gui's `TextField`. Moving between the two cells
+in either direction therefore selects the whole emoji. For example, in `0😀3`:
+
+| Press | Drag to | Selection |
+|---|---|---|
+| Column 2 | Column 1 | `😀` |
+| Column 1 | Column 2 | `😀` |
+| Column 2 | Column 0 | `0😀` |
+| Column 2 | Column 3 | nothing |
+
+Returning to the pressed cell clears the selection. These rules also apply to
+two-cell ZWJ sequences such as `👩‍💻`. `Shift`+drag keeps the existing selection
+anchor.
 
 Double-click a word to select it, or double-click either cell of a wide emoji to
 select the whole emoji. Triple-click selects the line.

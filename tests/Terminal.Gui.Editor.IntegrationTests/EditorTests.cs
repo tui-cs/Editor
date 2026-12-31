@@ -141,6 +141,35 @@ public class EditorTests
         Assert.Equal ("23\n0😀", fx.Top.Editor.SelectedText);
     }
 
+    [Theory]
+    [InlineData (false)]
+    [InlineData (true)]
+    public async Task CursorDown_PastEndOfWrappedRows_MovesOneRowAtATime (bool extend)
+    {
+        await using AppFixture<EditorTestHost> fx = new (() => new EditorTestHost ("abcdefgh\n漢字漢字漢字漢字漢字"), 7, 8);
+        Editor editor = fx.Top.Editor;
+        editor.WordWrap = true;
+        editor.SetFocus ();
+        editor.CaretOffset = 6;
+
+        // Rows: "abcdefg", "h", then three wide graphemes (six cells) per row.
+        int[] expectedOffsets = [8, 12, 15, 18, 19];
+
+        for (var i = 0; i < expectedOffsets.Length; i++)
+        {
+            fx.Injector.InjectKey (extend ? Key.CursorDown.WithShift : Key.CursorDown, Direct);
+            fx.Render ();
+
+            Assert.Equal (expectedOffsets[i], editor.CaretOffset);
+            Assert.Equal (i + 1, editor.Cursor.Position!.Value.Y);
+        }
+
+        fx.Injector.InjectKey (extend ? Key.CursorUp.WithShift : Key.CursorUp, Direct);
+        fx.Render ();
+        Assert.Equal (18, editor.CaretOffset);
+        Assert.Equal (4, editor.Cursor.Position!.Value.Y);
+    }
+
     [Fact]
     public async Task ShiftDown_AtLastWideGraphemeOfWrappedRow_MovesOneRowAtATime ()
     {
