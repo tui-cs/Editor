@@ -264,45 +264,7 @@ public partial class Editor
         int selStart,
         int selEnd)
     {
-        CellVisualLine visualLine = new (documentLine);
-        var visualColumn = 0;
-
-        for (var i = 0; i < segmentText.Length; i++)
-        {
-            var documentOffset = documentLine.Offset + segmentStartOffset + i;
-
-            if (segmentText[i] == '\t')
-            {
-                var width = VisualLineBuilder.GetTabExpansionWidth (visualColumn, IndentationSize);
-                visualLine.AddElement (
-                    new TabElement (documentOffset, visualColumn, width, ShowTabs, normal));
-                visualColumn += width;
-            }
-            else if (segmentText[i] <= 127)
-            {
-                TextRunElement element = new (documentOffset, 1, visualColumn, segmentText.Substring (i, 1), normal);
-                visualLine.AddElement (element);
-                visualColumn += 1;
-            }
-            else
-            {
-                // Handle multibyte graphemes — fall through to grapheme path for remainder.
-                var remaining = segmentText[i..];
-
-                foreach (var grapheme in GraphemeHelper.GetGraphemes (remaining))
-                {
-                    var gDocOffset = documentLine.Offset + segmentStartOffset + i;
-                    TextRunElement gElement = new (gDocOffset, grapheme.Length, visualColumn, grapheme, normal);
-                    visualLine.AddElement (gElement);
-                    visualColumn += gElement.VisualLength;
-                    i += grapheme.Length;
-                }
-
-                i--; // Compensate for the for-loop increment.
-
-                break;
-            }
-        }
+        CellVisualLine visualLine = BuildVisualLineForSegment (documentLine, segmentStartOffset, segmentText, normal);
 
         // Apply transformers BEFORE selection so highlighting doesn't overwrite selection.
         foreach (IVisualLineTransformer transformer in LineTransformers)

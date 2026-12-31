@@ -126,6 +126,16 @@ public sealed partial class TedApp : Window
 
         // Ted-specific extra menus: View extras, Options, Help, file-name shortcut
         Menu.ViewMenu.PopoverMenu!.Root!.Add (_previewMarkdownMenuItem);
+        const string readOnlyLabel = "_Read-only";
+        MenuItem readOnlyMenuItem = new ();
+        readOnlyMenuItem.Title = ToggleTitle (Editor.ReadOnly, readOnlyLabel);
+        readOnlyMenuItem.Action = () =>
+        {
+            Editor.ReadOnly = !Editor.ReadOnly;
+            readOnlyMenuItem.Title = ToggleTitle (Editor.ReadOnly, readOnlyLabel);
+        };
+        Menu.ViewMenu.PopoverMenu.Root.Add (readOnlyMenuItem);
+
         Menu.Add (new MenuBarItem ("_Options",
             [new MenuItem ("_Settings...", string.Empty, ShowSettingsDialog)]));
         Menu.Add (new MenuBarItem (Strings.menuHelp,

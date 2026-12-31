@@ -50,6 +50,11 @@ public sealed class CellVisualLine (DocumentLine documentLine)
 
     public int GetRelativeOffset (int visualColumn)
     {
+        return GetRelativeOffset (visualColumn, true);
+    }
+
+    internal int GetRelativeOffset (int visualColumn, bool preferTrailingAtMidpoint)
+    {
         var clamped = Math.Max (0, visualColumn);
 
         foreach (CellVisualLineElement element in _elements)
@@ -75,7 +80,9 @@ public sealed class CellVisualLine (DocumentLine documentLine)
                 var beforeDistance = clamped - element.VisualColumn;
                 var afterDistance = element.VisualEndColumn - clamped;
 
-                return beforeDistance < afterDistance ? elementStart : elementEnd;
+                return beforeDistance < afterDistance || (!preferTrailingAtMidpoint && beforeDistance == afterDistance)
+                    ? elementStart
+                    : elementEnd;
             }
 
             if (clamped == element.VisualEndColumn)

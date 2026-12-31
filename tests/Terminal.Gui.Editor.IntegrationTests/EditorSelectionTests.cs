@@ -49,6 +49,25 @@ public class EditorSelectionTests
         Assert.Equal (3, fx.Top.Editor.CaretOffset);
     }
 
+    [Theory]
+    [InlineData ("x")]
+    [InlineData ("😀")]
+    [InlineData ("👩‍💻")]
+    public async Task ReadOnly_ShiftLeftFromLineEnd_SelectsWholeGrapheme (string grapheme)
+    {
+        var text = $"a{grapheme}\nnext";
+        await using AppFixture<EditorTestHost> fx = new (() => new EditorTestHost (text));
+        fx.Top.Editor.ReadOnly = true;
+        fx.Top.Editor.SetFocus ();
+        fx.Top.Editor.CaretOffset = 1 + grapheme.Length;
+
+        fx.Injector.InjectKey (Key.CursorLeft.WithShift, Direct);
+
+        Assert.Equal (grapheme, fx.Top.Editor.SelectedText);
+        Assert.Equal (1, fx.Top.Editor.CaretOffset);
+        Assert.Equal (text, fx.Top.Editor.Document!.Text);
+    }
+
     [Fact]
     public async Task PlainArrow_Collapses_Selection_To_End ()
     {
@@ -146,6 +165,26 @@ public class EditorSelectionTests
         Assert.True (fx.Top.Editor.HasSelection);
         Assert.Equal (0, fx.Top.Editor.SelectionStart);
         Assert.Equal (5, fx.Top.Editor.SelectionEnd);
+    }
+
+    [Theory]
+    [InlineData (false, false)]
+    [InlineData (false, true)]
+    [InlineData (true, false)]
+    [InlineData (true, true)]
+    public async Task PlainHomeOrEnd_ClearsSelectionAfterShiftHomeOrEnd (bool shiftEnd, bool plainEnd)
+    {
+        await using AppFixture<EditorTestHost> fx = new (() => new EditorTestHost ("first\nalpha\nlast"));
+        fx.Top.Editor.SetFocus ();
+        fx.Top.Editor.CaretOffset = "first\nal".Length;
+
+        fx.Injector.InjectKey (shiftEnd ? Key.End.WithShift : Key.Home.WithShift, Direct);
+        Assert.True (fx.Top.Editor.HasSelection);
+
+        fx.Injector.InjectKey (plainEnd ? Key.End : Key.Home, Direct);
+
+        Assert.False (fx.Top.Editor.HasSelection);
+        Assert.Equal (plainEnd ? "first\nalpha".Length : "first\n".Length, fx.Top.Editor.CaretOffset);
     }
 
     [Fact]

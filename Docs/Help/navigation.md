@@ -17,11 +17,16 @@
 | Move up one page | `Page Up` |
 | Move down one page | `Page Down` |
 
-All navigation keys collapse any active selection; to extend the selection while moving see [Selection](selection.md).
+Plain arrow keys, Home, and End clear any active selection. To extend it while moving, see [Selection](selection.md).
 
 ## Sticky virtual column
 
 When you move the caret vertically (up/down/page), the editor remembers the column you were in. If you pass through a shorter line, the caret snaps to the end of that line temporarily, but the next vertical move returns to your original column as soon as a longer line is reached.
+
+When Up or Down targets either cell of a two-cell grapheme, the caret lands at
+its start, and the original column stays available for the next move. With
+Shift+Down, targeting the second cell extends the selection through the whole
+grapheme.
 
 For example, if the caret is at column 20, pressing `↓` onto a 5-character line moves the caret to column 5 — but pressing `↓` again onto a 25-character line snaps the caret back to column 20.
 

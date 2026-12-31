@@ -17,6 +17,11 @@ Place multiple carets in the document and type, delete, or press Enter at all of
 
 The primary caret (the one controlled by normal navigation keys) is never removed by Ctrl+Click.
 
+Plain arrow keys move only the primary caret. Additional carets stay at their
+document offsets until dismissed or merged. If the primary caret lands on an
+additional caret, they merge into one caret at that offset. Press **Escape** or
+plain-click in the editor to dismiss all remaining additional carets.
+
 ## Editing with multiple carets
 
 Once two or more carets are active, the following operations apply at every caret position simultaneously:
@@ -51,6 +56,30 @@ Additional carets are backed by `TextAnchor` instances, so they track insertions
 ## VS Code parity and intentional deviations
 
 Column selection matches VS Code behavior: typing over a ranged column replaces each row's selection in one undo step; short rows clamp to the real line end without writing padding; dragging left of the anchor reverses the selection direction; `Esc` or a plain click collapses back to the primary caret.
+
+Keyboard column-selection endpoints snap to grapheme boundaries. If both edges
+land on the two cells of the same emoji, that row can have a caret with an empty
+selection.
+
+For example, enter these two lines in an editable document:
+
+```text
+0123
+0😀3
+```
+
+Place the caret before `1`. Press **Ctrl+Shift+Alt+Right** once, then
+**Ctrl+Shift+Alt+Down** once. The first row selects `1`, while the second gets
+a caret before `😀`. In insert mode, typing `X` produces:
+
+```text
+0X23
+0X😀3
+```
+
+If you press plain **Right** for the first step, it advances the caret to
+column 2. The modified Down then adds a column of carets with no selection,
+so typing `X` inserts after `1`, producing `01X23` on the first row.
 
 Intentional deviations:
 

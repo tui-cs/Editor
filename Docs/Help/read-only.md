@@ -24,7 +24,12 @@ The following operations are blocked when read-only mode is active:
 
 ## Enabling read-only mode
 
-In `ted`, launch with the `--read-only` flag:
+In `ted`, use **View → Read-only** to toggle the mode for the open document.
+The checkmark shows the current state. The setting lasts for the current session.
+Mouse dragging from the end of a line and Shift+Left still select whole
+graphemes, including emoji and ZWJ sequences.
+
+To start in read-only mode, launch with `--read-only` or `-r`:
 
 ```sh
 dotnet run --project examples/ted -- --read-only path/to/file.cs

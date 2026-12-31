@@ -4,7 +4,7 @@ Word wrap makes long lines soft-wrap at the edge of the viewport so you can read
 
 ## Toggling word wrap
 
-In `ted`, use **Options → Word Wrap** to toggle word wrap on or off.
+In `ted`, use **View → Word Wrap** to toggle word wrap on or off.
 
 When word wrap is on:
 
@@ -20,5 +20,6 @@ When word wrap is off (the default):
 ## Notes
 
 - Caret navigation respects visual rows when word wrap is on. Pressing `↑` / `↓` moves the caret one *visual* row, not one document line.
-- `Home` / `End` move to the start/end of the *document* line, not the visual row.
+- `Home` / `End` clear the selection and move to the start/end of the *document* line.
+- Mouse clicks and drag endpoints use the displayed widths of graphemes and tabs on each wrapped row, including tabs that follow emoji.
 - Word wrap has no effect on the document content — `Ctrl+Z` cannot undo a wrap toggle.

@@ -8,8 +8,8 @@ Hold `Shift` while pressing any navigation key to extend the selection:
 
 | Action | Key |
 |---|---|
-| Extend selection left one character | `Shift+←` |
-| Extend selection right one character | `Shift+→` |
+| Extend selection left one grapheme | `Shift+←` |
+| Extend selection right one grapheme | `Shift+→` |
 | Extend selection up one line | `Shift+↑` |
 | Extend selection down one line | `Shift+↓` |
 | Extend selection to start of line | `Shift+Home` |
@@ -24,13 +24,38 @@ Hold `Shift` while pressing any navigation key to extend the selection:
 
 Click and drag to select a range of text. Release the mouse button to finish the selection.
 
+Either display cell of a two-cell emoji places the caret at the start of the
+grapheme. A stationary hold leaves the caret there. Dragging starts when the
+pointer changes column or row.
+
+While dragging, the first cell of an emoji stands for its start and the second
+cell for its end, as in Terminal.Gui's `TextField`. Moving between the two cells
+in either direction therefore selects the whole emoji. For example, in `0😀3`:
+
+| Press | Drag to | Selection |
+|---|---|---|
+| Column 2 | Column 1 | `😀` |
+| Column 1 | Column 2 | `😀` |
+| Column 2 | Column 0 | `0😀` |
+| Column 2 | Column 3 | nothing |
+
+Returning to the pressed cell clears the selection. These rules also apply to
+two-cell ZWJ sequences such as `👩‍💻`. `Shift`+drag keeps the existing selection
+anchor.
+
+Double-click a word to select it, or double-click either cell of a wide emoji to
+select the whole emoji. Triple-click selects the line.
+
 `Shift+Click` extends the selection from the current caret position to the clicked location.
 
 ## Collapsing a selection
 
-Any plain (non-`Shift`) navigation key collapses the selection and moves the caret:
+Plain arrow keys collapse the selection and move the caret:
 - Moving **left** places the caret at the start of the selection.
 - Moving **right** places the caret at the end of the selection.
+
+Plain **Home** and **End** clear the selection and move to the requested line
+boundary, including after **Shift+Home** or **Shift+End**.
 
 Clicking anywhere in the text area also collapses the selection.
 

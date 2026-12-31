@@ -704,6 +704,26 @@ public class TedAppTests
         Assert.True (fx.Top.Editor.GutterOptions.HasFlag (GutterOptions.LineNumbers));
     }
 
+    [Theory]
+    [InlineData (false)]
+    [InlineData (true)]
+    public async Task ViewMenu_TogglesReadOnly_ViaKeyboard (bool readOnly)
+    {
+        await using AppFixture<TedApp> fx = new (() => new TedApp (readOnly, TedTestConfig.NewPath ()));
+        InputInjectionOptions options = new () { Mode = InputInjectionMode.Direct };
+
+        fx.Injector.InjectKey (Key.V.WithAlt, options);
+        fx.Render ();
+        DriverAssert.ContentsContains (fx.Driver, readOnly ? "✓ Read-only" : "Read-only");
+
+        fx.Injector.InjectKey (Key.R, options);
+        Assert.Equal (!readOnly, fx.Top.Editor.ReadOnly);
+
+        fx.Injector.InjectKey (Key.V.WithAlt, options);
+        fx.Injector.InjectKey (Key.R, options);
+        Assert.Equal (readOnly, fx.Top.Editor.ReadOnly);
+    }
+
     [Fact]
     public async Task FileMenu_OpensViaMouse_ClickOnHeader ()
     {

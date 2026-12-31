@@ -181,3 +181,11 @@ public readonly record struct TextDocumentProgress (
 | 2026-05-17 | `IEditorCompletionProvider?` `CompletionProvider` + `bool IsCompletionActive` landed; `CompletionItem` sealed class; `Popover<ListView>`-based popup; DEC-009 resolves OPEN-002 | completion |
 | 2026-05-17 | Streaming `TextDocument.LoadAsync` / `TextDocument.SaveAsync`, `TextDocumentProgress`, `TextDocument.Encoding`, and delegating `Editor.LoadAsync` / `Editor.SaveAsync` landed | file-io |
 | 2026-05-17 | `Editor` implements `IDesignable`; `EnableForDesign()` seeds C# sample code with syntax highlighting and line numbers | design-time |
+
+## Visual-column mapping compatibility
+
+`CellVisualLine.GetRelativeOffset(int)` retains its existing public signature
+and midpoint rules. Exact midpoint ties resolve to the trailing boundary for
+text graphemes and the leading boundary for tabs. Editor uses an internal
+overload to choose the midpoint behavior for mouse hit-testing and vertical
+navigation without changing that public contract.

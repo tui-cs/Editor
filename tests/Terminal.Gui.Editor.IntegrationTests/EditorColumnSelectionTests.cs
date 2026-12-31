@@ -1,6 +1,8 @@
 // Claude - claude-opus-4-7
 
 using System.Drawing;
+using Ted;
+using Terminal.Gui.Drivers;
 using Terminal.Gui.Editor.IntegrationTests.Testing;
 using Terminal.Gui.Input;
 using Terminal.Gui.Testing;
@@ -152,6 +154,54 @@ public class EditorColumnSelectionTests
         Assert.Single (fx.Top.Editor.AdditionalCaretOffsets);
 
         AnsiSnapshot.Verify (fx.Driver, nameof (Keyboard_Right_Then_Down_Builds_Column));
+    }
+
+    [Fact]
+    public async Task Keyboard_OneColumnSelection_ReplacesNarrowTextAndInsertsBeforeWideGrapheme ()
+    {
+        await using AppFixture<EditorTestHost> fx = new (() => new EditorTestHost ("0123\n0😀3"), W, 4);
+        fx.Top.Editor.SetFocus ();
+        fx.Top.Editor.CaretOffset = 1;
+
+        fx.Injector.InjectKey (CsaW (Key.CursorRight), Direct);
+        fx.Injector.InjectKey (CsaW (Key.CursorDown), Direct);
+        Assert.True (fx.Top.Editor.HasMultipleCarets);
+
+        fx.Injector.InjectKey (Key.X.WithShift, Direct);
+
+        Assert.Equal ("0X23\n0X😀3", fx.Top.Editor.Document!.Text);
+    }
+
+    [Theory]
+    [InlineData (true, "0X23\n0X😀3")]
+    [InlineData (false, "01X23\n0X😀3")]
+    public async Task Ted_RawAnsi_KeyboardColumnSelection_HandlesWideGrapheme (bool extendRight, string expectedText)
+    {
+        await using AppFixture<TedApp> fx = new (() => new TedApp (false, TedTestConfig.NewPath ()));
+        fx.Top.Editor.SetFocus ();
+        fx.Top.Editor.Document!.Text = "0123\n0😀3";
+        fx.Top.Editor.CaretOffset = 0;
+        AnsiInputProcessor processor = Assert.IsType<AnsiInputProcessor> (fx.App.Driver!.GetInputProcessor ());
+
+        Send ("\u001b[C");
+        Assert.Equal (1, fx.Top.Editor.CaretOffset);
+        Send (extendRight ? "\u001b[1;8C" : "\u001b[C");
+        Assert.Equal (extendRight ? "1" : string.Empty, fx.Top.Editor.SelectedText);
+        Send ("\u001b[1;8B"); // Ctrl+Shift+Alt+Down
+        Assert.True (fx.Top.Editor.HasMultipleCarets);
+        Send ("X");
+
+        Assert.Equal (expectedText, fx.Top.Editor.Document.Text);
+
+        void Send (string sequence)
+        {
+            foreach (var ch in sequence)
+            {
+                processor.InputQueue.Enqueue (ch);
+            }
+
+            processor.ProcessQueue ();
+        }
     }
 
     [Fact]

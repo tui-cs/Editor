@@ -53,6 +53,8 @@ Add a `ReadOnly` property to the Editor. When `true`, all edit commands (typing,
 - [x] Typing, paste, Backspace, Delete, Enter, Tab, Undo, Redo are all no-ops when `ReadOnly = true`
 - [x] Navigation and selection still work when `ReadOnly = true`
 - [x] ted demo opens a file in read-only mode via a flag and behaves correctly
+- [x] ted exposes a session-only **View → Read-only** toggle initialized from the startup flag
+- [x] Integration tests cover mouse drag and Shift+Left from line end with narrow text, emoji, and ZWJ sequences
 - [x] Unit tests cover each blocked edit command and each allowed navigation/selection command
 
 ## Out of Scope

@@ -34,6 +34,18 @@ public class EditorSnapshotTests
     }
 
     [Fact]
+    public async Task WordWrap_Renders_Tab_After_Wide_Grapheme ()
+    {
+        await using AppFixture<EditorTestHost> fx = new (() => new EditorTestHost ("😀\tbc"), 8, 2);
+        fx.Top.Editor.WordWrap = true;
+        fx.Top.Editor.IndentationSize = 4;
+        fx.Top.Editor.SetFocus ();
+        fx.Render ();
+
+        AnsiSnapshot.Verify (fx.Driver, nameof (WordWrap_Renders_Tab_After_Wide_Grapheme));
+    }
+
+    [Fact]
     public async Task SingleLine_Renders_Newlines_As_Glyphs ()
     {
         await using AppFixture<EditorTestHost> fx = new (() => new EditorTestHost ("ab\ncd\nef"), W, 3);

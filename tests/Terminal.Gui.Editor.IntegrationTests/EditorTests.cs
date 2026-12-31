@@ -103,6 +103,93 @@ public class EditorTests
         Assert.Equal (line3Start + 3, afterSecondDown);
     }
 
+    [Theory]
+    [InlineData (1, 1)]
+    [InlineData (2, 1)]
+    [InlineData (3, 3)]
+    public async Task CursorUpAndDown_TargetSameWideGraphemeFromEitherCell (int column, int targetOffset)
+    {
+        await using AppFixture<EditorTestHost> fx = new (() => new EditorTestHost ("0123\n0😀3\n0123"));
+        fx.Top.Editor.SetFocus ();
+        fx.Top.Editor.CaretOffset = column;
+
+        fx.Injector.InjectKey (Key.CursorDown, Direct);
+
+        Assert.Equal (5 + targetOffset, fx.Top.Editor.CaretOffset);
+
+        fx.Injector.InjectKey (Key.CursorDown, Direct);
+
+        Assert.Equal (10 + column, fx.Top.Editor.CaretOffset);
+
+        fx.Injector.InjectKey (Key.CursorUp, Direct);
+
+        Assert.Equal (5 + targetOffset, fx.Top.Editor.CaretOffset);
+    }
+
+    [Theory]
+    [InlineData (false)]
+    [InlineData (true)]
+    public async Task ShiftDown_AtWideGraphemeMidpoint_SelectsWholeGrapheme (bool wordWrap)
+    {
+        await using AppFixture<EditorTestHost> fx = new (() => new EditorTestHost ("0123\n0😀3"));
+        fx.Top.Editor.WordWrap = wordWrap;
+        fx.Top.Editor.SetFocus ();
+        fx.Top.Editor.CaretOffset = 2;
+
+        fx.Injector.InjectKey (Key.CursorDown.WithShift, Direct);
+
+        Assert.Equal ("23\n0😀", fx.Top.Editor.SelectedText);
+    }
+
+    [Theory]
+    [InlineData (false)]
+    [InlineData (true)]
+    public async Task CursorDown_PastEndOfWrappedRows_MovesOneRowAtATime (bool extend)
+    {
+        await using AppFixture<EditorTestHost> fx = new (() => new EditorTestHost ("abcdefgh\n漢字漢字漢字漢字漢字"), 7, 8);
+        Editor editor = fx.Top.Editor;
+        editor.WordWrap = true;
+        editor.SetFocus ();
+        editor.CaretOffset = 6;
+
+        // Rows: "abcdefg", "h", then three wide graphemes (six cells) per row.
+        int[] expectedOffsets = [8, 12, 15, 18, 19];
+
+        for (var i = 0; i < expectedOffsets.Length; i++)
+        {
+            fx.Injector.InjectKey (extend ? Key.CursorDown.WithShift : Key.CursorDown, Direct);
+            fx.Render ();
+
+            Assert.Equal (expectedOffsets[i], editor.CaretOffset);
+            Assert.Equal (i + 1, editor.Cursor.Position!.Value.Y);
+        }
+
+        fx.Injector.InjectKey (extend ? Key.CursorUp.WithShift : Key.CursorUp, Direct);
+        fx.Render ();
+        Assert.Equal (18, editor.CaretOffset);
+        Assert.Equal (4, editor.Cursor.Position!.Value.Y);
+    }
+
+    [Fact]
+    public async Task ShiftDown_AtLastWideGraphemeOfWrappedRow_MovesOneRowAtATime ()
+    {
+        const string text = "abcdefgh\n漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字";
+        await using AppFixture<EditorTestHost> fx = new (() => new EditorTestHost (text), 7, 6);
+        fx.Top.Editor.WordWrap = true;
+        fx.Top.Editor.SetFocus ();
+        fx.Top.Editor.CaretOffset = 5;
+
+        int[] expectedOffsets = [8, 11, 14, 17, 20];
+
+        foreach (var expectedOffset in expectedOffsets)
+        {
+            fx.Injector.InjectKey (Key.CursorDown.WithShift, Direct);
+
+            Assert.Equal (expectedOffset, fx.Top.Editor.CaretOffset);
+            Assert.Equal (text[5..expectedOffset], fx.Top.Editor.SelectedText);
+        }
+    }
+
     [Fact]
     public async Task CursorDown_PreservesVirtualColumn_AcrossThreeIntermediateShortLines ()
     {
@@ -417,6 +504,29 @@ public class EditorTests
         fx.Injector.InjectKey (Key.Y, Direct);
 
         Assert.Equal ("axy\naxd\nabcd", fx.Top.Editor.Document!.Text);
+    }
+
+    [Fact]
+    public async Task PlainRight_MovesOnlyPrimaryCaret_AndMergesOnContact ()
+    {
+        await using AppFixture<EditorTestHost> fx = new (() => new EditorTestHost ("abcd"));
+        fx.Top.Editor.SetFocus ();
+        fx.Top.Editor.CaretOffset = 0;
+        fx.Top.Editor.ToggleCaretAt (2);
+
+        fx.Injector.InjectKey (Key.CursorRight, Direct);
+
+        Assert.Equal (1, fx.Top.Editor.CaretOffset);
+        Assert.Equal (2, Assert.Single (fx.Top.Editor.AdditionalCaretOffsets));
+
+        fx.Injector.InjectKey (Key.CursorRight, Direct);
+
+        Assert.Equal (2, fx.Top.Editor.CaretOffset);
+        Assert.Empty (fx.Top.Editor.AdditionalCaretOffsets);
+
+        fx.Injector.InjectKey (Key.X, Direct);
+
+        Assert.Equal ("abxcd", fx.Top.Editor.Document!.Text);
     }
 
     [Fact]

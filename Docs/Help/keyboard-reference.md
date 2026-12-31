@@ -10,8 +10,8 @@ This page lists all default keyboard shortcuts. All shortcuts are `Command`-boun
 | `→` | Move caret right one character |
 | `↑` | Move caret up one line |
 | `↓` | Move caret down one line |
-| `Home` | Move caret to start of line |
-| `End` | Move caret to end of line |
+| `Home` | Clear selection and move caret to start of line |
+| `End` | Clear selection and move caret to end of line |
 | `Ctrl+Home` | Move caret to start of document |
 | `Ctrl+End` | Move caret to end of document |
 | `Page Up` | Move caret up one page |
@@ -21,8 +21,8 @@ This page lists all default keyboard shortcuts. All shortcuts are `Command`-boun
 
 | Key | Action |
 |---|---|
-| `Shift+←` | Extend selection left one character |
-| `Shift+→` | Extend selection right one character |
+| `Shift+←` | Extend selection left one grapheme |
+| `Shift+→` | Extend selection right one grapheme |
 | `Shift+↑` | Extend selection up one line |
 | `Shift+↓` | Extend selection down one line |
 | `Shift+Home` | Extend selection to start of line |

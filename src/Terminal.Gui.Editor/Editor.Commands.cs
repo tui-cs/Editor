@@ -559,6 +559,8 @@ public partial class Editor
 
     private bool? MoveCaretToLineStart ()
     {
+        ClearSelection ();
+
         if (!Multiline)
         {
             CaretOffset = 0;
@@ -574,6 +576,8 @@ public partial class Editor
 
     private bool? MoveCaretToLineEnd ()
     {
+        ClearSelection ();
+
         if (!Multiline)
         {
             CaretOffset = _document!.TextLength;
