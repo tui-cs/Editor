@@ -142,6 +142,26 @@ public class EditorTests
     }
 
     [Fact]
+    public async Task ShiftDown_AtLastWideGraphemeOfWrappedRow_MovesOneRowAtATime ()
+    {
+        const string text = "abcdefgh\n漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字";
+        await using AppFixture<EditorTestHost> fx = new (() => new EditorTestHost (text), 7, 6);
+        fx.Top.Editor.WordWrap = true;
+        fx.Top.Editor.SetFocus ();
+        fx.Top.Editor.CaretOffset = 5;
+
+        int[] expectedOffsets = [8, 11, 14, 17, 20];
+
+        foreach (var expectedOffset in expectedOffsets)
+        {
+            fx.Injector.InjectKey (Key.CursorDown.WithShift, Direct);
+
+            Assert.Equal (expectedOffset, fx.Top.Editor.CaretOffset);
+            Assert.Equal (text[5..expectedOffset], fx.Top.Editor.SelectedText);
+        }
+    }
+
+    [Fact]
     public async Task CursorDown_PreservesVirtualColumn_AcrossThreeIntermediateShortLines ()
     {
         // Regression guard for MoveCaretVertically's sticky-column path: the virtual column

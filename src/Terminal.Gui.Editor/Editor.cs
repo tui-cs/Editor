@@ -1391,6 +1391,12 @@ public partial class Editor : View
         var segText = text.Substring (seg.StartOffset, seg.Length);
         var localOffset = ComputeRelativeOffsetDirect (segText, _virtualCaretColumn, preferTrailingAtMidpoint);
 
+        // The end offset of a non-final segment belongs to the next visual row.
+        if (preferTrailingAtMidpoint && localOffset == seg.Length && entry.SegmentIndex < segments.Count - 1)
+        {
+            localOffset = ComputeRelativeOffsetDirect (segText, _virtualCaretColumn);
+        }
+
         SetCaretOffset (line.Offset + seg.StartOffset + localOffset, false);
     }
 
