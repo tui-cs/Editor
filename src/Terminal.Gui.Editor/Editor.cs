@@ -273,6 +273,18 @@ public partial class Editor : View
     public bool ReadOnly { get; set; }
 
     /// <summary>
+    ///     Gets or sets whether <c>Tab</c> and <c>Shift+Tab</c> edit the document. When <see langword="true" />
+    ///     (default), <c>Tab</c> indents and <c>Shift+Tab</c> unindents. When <see langword="false" />, the editor
+    ///     leaves both keys unhandled so they move focus to the next or previous view.
+    /// </summary>
+    /// <remarks>
+    ///     This only affects the <c>Tab</c> and <c>Shift+Tab</c> keys. <see cref="Command.InsertTab" /> and
+    ///     <see cref="Command.Unindent" /> still edit the document when invoked directly or bound to other keys, and
+    ///     <c>Tab</c> still accepts the selected item while the completion popup is open.
+    /// </remarks>
+    public bool TabKeyAddsTab { get; set; } = true;
+
+    /// <summary>
     ///     Gets or sets whether the editor supports multiple lines. When <see langword="true" /> (default),
     ///     Enter inserts a newline, vertical navigation moves across lines, and content height reflects the
     ///     full document. When <see langword="false" />, newline insertion is suppressed, vertical

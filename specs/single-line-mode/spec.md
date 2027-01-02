@@ -42,8 +42,18 @@ Setting `Multiline` to `false`:
 4. Preserves existing document content (no data loss) — newlines are rendered as `⏎` glyphs.
 5. Home/End navigate to document start/end (since the visual representation is one row).
 
+## Tab navigation (`TabKeyAddsTab`)
+
+`Editor.TabKeyAddsTab` (default `true`) was added for [#299](https://github.com/tui-cs/Editor/issues/299).
+When `false`, `Tab` and `Shift+Tab` are left unhandled, so Terminal.Gui's application-level bindings
+move focus to the next or previous view.
+
+- It is independent of `Multiline` and `ReadOnly`; setting one never changes another.
+- The key bindings stay in place, so `Tab` still accepts the selected item while completion is open.
+- Only the `Tab` / `Shift+Tab` keys are affected. `Command.InsertTab` and `Command.Unindent` still edit
+  the document when invoked directly or bound to other keys.
+
 ## Not in scope (this phase)
 
 - `EnterKeyAddsLine` — when `false`, Enter raises `Accepting` instead of `Command.NewLine`.
-- `TabKeyAddsTab` — when `false`, Tab falls through to focus traversal.
-- These are tracked in [#147](https://github.com/tui-cs/Editor/issues/147) as follow-up work.
+- Tracked in [#147](https://github.com/tui-cs/Editor/issues/147) as follow-up work.

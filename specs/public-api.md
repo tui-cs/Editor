@@ -52,6 +52,7 @@ public class Editor : View
     public int IndentationSize { get; set; } = 4;                 // exists (codex merge)
     public bool ConvertTabsToSpaces { get; set; }                 // exists (codex merge)
     public bool ShowTabs { get; set; }                            // exists (codex merge)
+    public bool TabKeyAddsTab { get; set; } = true;               // #299 (false: Tab moves focus)
     public IIndentationStrategy IndentationStrategy { get; set; } // auto-indent (needs indentation)
 
     // --- Rendering pipeline (rendering-pipeline ✅) ---

@@ -45,6 +45,7 @@ Comprehensive tab handling for the Editor, addressing issue #37. Implements `Ind
 - **FR-008**: Indentation-aware Backspace deletes to previous indent stop.
 - **FR-009**: Grapheme-cluster-aware rendering via `GraphemeHelper`.
 - **FR-010**: `Editor.TabWidth` shimmed as `[Obsolete]` pointing to `IndentationSize`.
+- **FR-011**: `Editor.TabKeyAddsTab` property (default `true`). When `false`, Tab / Shift+Tab leave the document unchanged and move focus to the next / previous view. See [`single-line-mode/spec.md`](../single-line-mode/spec.md#tab-navigation-tabkeyaddstab).
 
 ## Files in Scope
 

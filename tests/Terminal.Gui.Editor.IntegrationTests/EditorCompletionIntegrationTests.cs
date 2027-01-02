@@ -106,6 +106,27 @@ public class EditorCompletionIntegrationTests
         Assert.False (editor.IsCompletionActive, "Completion should be dismissed after accept");
     }
 
+    // Claude - claude-opus-5-6
+    [Fact]
+    public async Task Tab_Accepts_Completion_When_TabKeyAddsTab_Is_False ()
+    {
+        await using AppFixture<EditorTestHost> fx = new (() => new EditorTestHost ("hello world "));
+        Editor editor = fx.Top.Editor;
+        editor.SetFocus ();
+        editor.TabKeyAddsTab = false;
+        editor.CaretOffset = editor.Document!.TextLength;
+        editor.CompletionProvider = new TestWordCompletionProvider ();
+
+        fx.Injector.InjectKey (Key.H, Direct);
+        fx.Injector.InjectKey (Key.E, Direct);
+        Assert.True (editor.IsCompletionActive);
+
+        fx.Injector.InjectKey (Key.Tab, Direct);
+
+        Assert.Equal ("hello world hello", editor.Document!.Text);
+        Assert.False (editor.IsCompletionActive);
+    }
+
     /// <summary>
     ///     Arrow keys while completion is active should navigate the list, not move the caret.
     ///     Down arrow then Enter should accept the second item.

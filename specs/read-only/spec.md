@@ -38,7 +38,7 @@ Add a `ReadOnly` property to the Editor. When `true`, all edit commands (typing,
 ## Requirements
 
 - **FR-001**: `Editor.ReadOnly` boolean property (default `false`).
-- **FR-002**: When `ReadOnly = true`, all edit commands are no-ops: typing, paste, Backspace, Delete, Enter, Tab, Shift+Tab, Undo, Redo.
+- **FR-002**: When `ReadOnly = true`, all edit commands are no-ops: typing, paste, Backspace, Delete, Enter, Tab, Shift+Tab, Undo, Redo. With `TabKeyAddsTab = false`, Tab and Shift+Tab move focus instead.
 - **FR-003**: When `ReadOnly = true`, navigation commands work: arrow keys, Home, End, Ctrl+Home, Ctrl+End, Page Up, Page Down, mouse click.
 - **FR-004**: When `ReadOnly = true`, selection commands work: Shift+arrows, Shift+click, Ctrl+A, drag-to-select.
 
