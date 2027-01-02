@@ -218,8 +218,9 @@ public partial class Editor
         AddCommand (Command.Collapse, ToggleFoldUnderCaret);
 
         // Indentation — InsertTab / Unindent return bool, wrapped for CommandImplementation (bool?).
-        AddCommand (Command.InsertTab, () => InsertTab ());
-        AddCommand (Command.Unindent, () => Unindent ());
+        // Returning false leaves the key unhandled, so it reaches the application's focus navigation bindings.
+        AddCommand (Command.InsertTab, ctx => !IsTabKeyForNavigation (ctx) && InsertTab ());
+        AddCommand (Command.Unindent, ctx => !IsTabKeyForNavigation (ctx) && Unindent ());
 
         // Find / Replace
         AddCommand (Command.Find, InvokeFindRequested);

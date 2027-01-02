@@ -1,10 +1,19 @@
 using Terminal.Gui.Editor.Document;
 using Terminal.Gui.Editor.Rendering;
+using Terminal.Gui.Input;
 
 namespace Terminal.Gui.Editor;
 
 public partial class Editor
 {
+    /// <summary>
+    ///     Whether <paramref name="ctx" /> comes from Tab or Shift+Tab while <see cref="TabKeyAddsTab" /> is off.
+    /// </summary>
+    private bool IsTabKeyForNavigation (ICommandContext? ctx)
+    {
+        return !TabKeyAddsTab && ctx?.Binding is KeyBinding { Key: { } key } && key.NoShift == Key.Tab;
+    }
+
     private bool InsertTab ()
     {
         if (_document is null)

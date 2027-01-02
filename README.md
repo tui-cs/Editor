@@ -60,6 +60,7 @@ For a user-facing editor built on this library, se [clet](https:/github.com/tui-
 
 - `IndentationSize`, `ConvertTabsToSpaces`, `ShowTabs` (renders a glyph in the first cell of each tab); all bindable, all observable from the consumer's UI.
 - `Tab` / `Shift+Tab` indent / unindent. With a selection, indents the selected line range.
+- `Editor.TabKeyAddsTab = false` lets `Tab` / `Shift+Tab` move focus to the next / previous view instead, which suits forms and dialogs. `Tab` still accepts an open completion.
 - Indentation-aware Backspace.
 - Pluggable `IIndentationStrategy`; the default copies the previous line's leading whitespace on Enter (wrapped in a single undo group).
 
@@ -115,7 +116,7 @@ These are the *defaults*. They are `Command`-bound and remappable via TG's `KeyB
 | `Command.*Extend` variants | Shift+ above | Selection-extending |
 | `Command.Collapse` | `Ctrl+M` | Toggle fold under caret |
 | Find / FindNext / FindPrev / Replace | `Ctrl+F` / `F3` / `Shift+F3` / `Ctrl+H` | `Ctrl+F` / `Ctrl+H` raise events for the consumer's UI |
-| Indent / Unindent | `Tab` / `Shift+Tab` | Range-aware with selection |
+| Indent / Unindent | `Tab` / `Shift+Tab` | Range-aware with selection; both keys move focus when `TabKeyAddsTab` is `false` |
 | Scroll | mouse wheel (incl. horizontal) | Bubbles up from gutter subviews |
 
 Override at the consumer level with the standard TG pattern:
